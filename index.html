@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineCartelera - Tu Cartelera Interactiva</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for premium typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b0f19;
+        }
+        /* Custom smooth scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f293d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+        /* Grid card glassmorphism effect */
+        .movie-card {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .movie-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(239, 68, 68, 0.4);
+            box-shadow: 0 15px 30px -10px rgba(239, 68, 68, 0.2);
+        }
+        /* Badge glowing effects */
+        .badge-active {
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.2);
+        }
+        .badge-inactive {
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.2);
+        }
+        /* Smooth modal fade */
+        .modal-overlay {
+            backdrop-filter: blur(12px);
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex flex-col selection:bg-red-500 selection:text-white">
+
+    <!-- HEADER / NAVBAR -->
+    <header class="sticky top-0 z-40 bg-[#0b0f19]/80 backdrop-blur-md border-b border-gray-800/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="resetFilters()">
+                <div class="bg-gradient-to-tr from-red-600 to-red-500 p-2.5 rounded-xl shadow-lg shadow-red-600/30">
+                    <i class="fa-solid fa-film text-xl text-white"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent">Cine<span class="text-red-500">Cartelera</span></span>
+                    <p class="text-xs text-gray-500 font-medium tracking-wider uppercase">Cartelera Digital</p>
+                </div>
+            </div>
+
+            <!-- API Status Tracker Badge -->
+            <div id="api-status-badge" class="flex items-center space-x-2 bg-gray-900/80 px-3.5 py-1.5 rounded-full border border-gray-800 text-xs text-gray-400">
+                <span class="w-2 h-2 rounded-full bg-yellow-500 animate-pulse" id="status-dot"></span>
+                <span id="status-text">Conectando API...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO SECTION / BANNER DESTACADO -->
+    <section class="relative bg-gradient-to-b from-red-950/20 via-[#0b0f19] to-[#0b0f19] pt-8 pb-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-gray-900 to-gray-950 border border-gray-800/80 shadow-2xl min-h-[300px] flex flex-col md:flex-row items-center p-6 md:p-12 gap-8">
+                <!-- Hero Backdrop decorative gradient -->
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0b0f19] via-transparent to-transparent opacity-60 pointer-events-none"></div>
+                
+                <div class="z-10 flex-1 space-y-4 text-center md:text-left">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+                        <i class="fa-solid fa-bolt mr-1.5"></i> Estrenos de Temporada
+                    </span>
+                    <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
+                        Explora la cartelera más completa en tiempo real
+                    </h1>
+                    <p class="text-gray-400 text-sm sm:text-base max-w-xl">
+                        Filtra por género, ubicación de salas, estados de disponibilidad y encuentra tu próxima historia cinematográfica favorita al instante.
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2">
+                        <div class="bg-gray-800/50 px-4 py-2 rounded-xl border border-gray-700/50 text-center">
+                            <span class="block text-xl font-bold text-white" id="stat-total">0</span>
+                            <span class="text-xs text-gray-400">Películas Totales</span>
+                        </div>
+                        <div class="bg-gray-800/50 px-4 py-2 rounded-xl border border-gray-700/50 text-center">
+                            <span class="block text-xl font-bold text-green-400" id="stat-active">0</span>
+                            <span class="text-xs text-gray-400">Disponibles Hoy</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decorative elements inside hero right side -->
+                <div class="hidden lg:flex items-center justify-center z-10 w-1/3">
+                    <i class="fa-solid fa-popcorn text-gray-800/30 text-[140px] absolute transform translate-x-12 -rotate-12"></i>
+                    <i class="fa-solid fa-ticket text-red-600/20 text-[180px] transform rotate-12"></i>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEARCH & CONTROLS CONTROL PANEL -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <div class="bg-gray-900/40 border border-gray-800/80 rounded-2xl p-4 sm:p-6 mb-8 space-y-4 shadow-xl">
+            <!-- Search bar input -->
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-lg"></i>
+                <input 
+                    type="text" 
+                    id="search-input" 
+                    placeholder="Buscar películas por título o descripción..." 
+                    class="w-full pl-12 pr-4 py-3.5 bg-gray-950/60 border border-gray-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition text-gray-100 placeholder-gray-500 text-sm"
+                    oninput="applyFilters()"
+                >
+            </div>
+
+            <!-- Filters dropdown row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Dropdown Genero -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Filtrar por Género</label>
+                    <div class="relative">
+                        <select id="filter-genre" onchange="applyFilters()" class="w-full bg-gray-950/60 border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500 appearance-none cursor-pointer">
+                            <option value="all">Todos los géneros</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none text-xs"></i>
+                    </div>
+                </div>
+
+                <!-- Dropdown Ubicacion -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Filtrar por Ubicación / Cine</label>
+                    <div class="relative">
+                        <select id="filter-location" onchange="applyFilters()" class="w-full bg-gray-950/60 border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500 appearance-none cursor-pointer">
+                            <option value="all">Todas las ubicaciones</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none text-xs"></i>
+                    </div>
+                </div>
+
+                <!-- Dropdown Estado -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Filtrar por Disponibilidad</label>
+                    <div class="relative">
+                        <select id="filter-status" onchange="applyFilters()" class="w-full bg-gray-950/60 border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500 appearance-none cursor-pointer">
+                            <option value="all">Todos los estados</option>
+                            <option value="true">Disponible hoy en salas</option>
+                            <option value="false">Próximamente / Inactivo</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none text-xs"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clear filters button -->
+            <div class="flex justify-end pt-1">
+                <button onclick="resetFilters()" class="text-xs font-medium text-gray-400 hover:text-red-400 transition flex items-center space-x-1">
+                    <i class="fa-solid fa-arrow-rotate-left"></i>
+                    <span>Restablecer filtros</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- MOVIES GRID -->
+        <div id="movies-loader" class="hidden flex flex-col items-center justify-center py-20 space-y-4">
+            <div class="w-12 h-12 border-4 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-gray-400 text-sm">Cargando cartelera oficial...</p>
+        </div>
+
+        <div id="no-results" class="hidden flex flex-col items-center justify-center text-center py-20 px-4 bg-gray-900/10 border border-dashed border-gray-800 rounded-2xl">
+            <div class="bg-gray-900/80 p-4 rounded-full mb-4 text-gray-600">
+                <i class="fa-solid fa-clapperboard text-4xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-300">No se encontraron películas</h3>
+            <p class="text-gray-500 text-sm mt-1 max-w-md">Prueba modificando los términos de búsqueda o cambiando las opciones de los filtros aplicados.</p>
+            <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg transition">Mostrar todo</button>
+        </div>
+
+        <div id="movies-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Movie cards injected dynamically via Javascript -->
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-950 border-t border-gray-900 py-6 mt-12 text-center text-xs text-gray-500">
+        <p>© 2026 CineCartelera Digital. Consumiendo API de Cartelera de manera fluida e interactiva.</p>
+    </footer>
+
+    <!-- INTERACTIVE MOVIE DETAILS MODAL -->
+    <div id="movie-modal" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300 flex items-center justify-center p-4 overflow-y-auto">
+        <!-- Backdrop -->
+        <div class="fixed inset-0 bg-black/80 modal-overlay" onclick="closeModal()"></div>
+        
+        <!-- Modal Content Container -->
+        <div class="bg-[#111625] border border-gray-800 rounded-3xl overflow-hidden w-full max-w-3xl relative z-10 shadow-2xl transform scale-95 transition-transform duration-300 flex flex-col md:flex-row">
+            <!-- Close Button -->
+            <button onclick="closeModal()" class="absolute top-4 right-4 z-20 bg-gray-900/80 hover:bg-red-500 text-gray-400 hover:text-white p-2 rounded-full border border-gray-800 hover:border-transparent transition duration-200 shadow-md">
+                <i class="fa-solid fa-xmark text-lg w-5 h-5 flex items-center justify-center"></i>
+            </button>
+
+            <!-- Poster Column -->
+            <div class="w-full md:w-2/5 relative min-h-[300px] md:min-h-full bg-gray-950">
+                <img id="modal-poster" src="" alt="" class="w-full h-full object-cover">
+                <!-- Status Badge Overlay inside image -->
+                <div class="absolute top-4 left-4" id="modal-status-badge"></div>
+            </div>
+
+            <!-- Content Details Column -->
+            <div class="w-full md:w-3/5 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex flex-wrap gap-2 mb-2" id="modal-tags">
+                            <!-- Type/Genre badge inserted dynamically -->
+                        </div>
+                        <h2 id="modal-title" class="text-2xl sm:text-3xl font-black text-white leading-tight"></h2>
+                    </div>
+
+                    <!-- Meta specs row -->
+                    <div class="grid grid-cols-2 gap-4 bg-gray-950/50 p-3.5 rounded-xl border border-gray-800/60 text-xs text-gray-400">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-regular fa-calendar text-red-400 text-sm"></i>
+                            <div>
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold">Año de Estreno</span>
+                                <span id="modal-year" class="font-medium text-gray-200"></span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-location-dot text-red-400 text-sm"></i>
+                            <div>
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold">Ubicación / Sala</span>
+                                <span id="modal-location" class="font-medium text-gray-200"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Synopsis -->
+                    <div class="space-y-1.5">
+                        <span class="block text-xs font-bold text-gray-400 uppercase tracking-wide">Sinopsis de la película</span>
+                        <p id="modal-description" class="text-sm text-gray-300 leading-relaxed max-h-[160px] overflow-y-auto pr-1 text-justify"></p>
+                    </div>
+                </div>
+
+                <!-- Footer details / Buy Simulation -->
+                <div class="pt-4 border-t border-gray-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+                    <div class="flex items-center space-x-1">
+                        <i class="fa-regular fa-clock"></i>
+                        <span>Registro:</span>
+                        <span id="modal-date" class="text-gray-400"></span>
+                    </div>
+                    <button onclick="simulateBooking()" class="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-bold rounded-xl shadow-lg shadow-red-600/20 active:scale-95 transition-all flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-ticket-fraction"></i>
+                        <span>Comprar Boletos</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APP LOGIC -->
+    <script>
+        // BACKFALL LOCAL DATASET (The user's exact raw JSON to guarantee seamless runtime even if local/private network server goes offline)
+        const localBackupData = [{"imdbID":"231035","Title":"Violet Evergarden Movie","Year":"2020","Type":"Drama","Poster":"https://cdn.myanimelist.net/images/anime/1825/110716.jpg","description":"Han pasado varios años desde el final de la Primera Guerra Mundial. A medida que se sigue construyendo la torre de radio en Leidenschaftlich, los teléfonos pronto cobrarán mayor relevancia, lo que provocará una disminución en la demanda de \"Auto Memory Dolls\". Aun así, Violet Evergarden sigue en ascenso tras su éxito constante escribiendo cartas. Sin embargo, a veces lo único que anhelas es lo único que no aparece. La película Violet Evergarden sigue a Violet mientras continúa comprendiendo el concepto de la emoción y el significado del amor. Al mismo tiempo, busca un atisbo de esperanza: que el hombre que una vez le dijo \"Te amo\" pueda seguir vivo, incluso después de tantos años.","Ubication":"POPCINEMA","Estado font-style:italic":false,"Estado":false,"Fec_Registro":"2025-08-29T23:39:05.023Z"},{"imdbID":"29082025","Title":"Rápido y furioso","Year":"2001","Type":"Accion","Poster":"https://hips.hearstapps.com/hmg-prod/images/fast-and-furious-1-1564933929.jpg?crop=1xw:1xh;center,top&resize=980:*","description":"Una misteriosa banda de delincuentes se dedica a robar camiones en marcha desde vehículos deportivos. La policía decide infiltrar un hombre en el mundo de las carreras ilegales para descubrir posibles sospechosos. El joven y apuesto Brian entra en el mundo del tunning donde conoce a Dominic, rey indiscutible de este mundo y sospechoso número uno, pero todo se complicará cuando se enamore de su hermana.","Ubication":"Guastatoya","Estado":true,"Fec_Registro":"2025-08-29T23:00:29.773Z"},{"imdbID":"50","Title":"Kingsman","Year":"2014","Type":"Acción","Poster":"https://th.bing.com/th/id/R.65787ae015b3f841c132ebce37f68c7c?rik=3OLjiaJ2GIinQw&pid=ImgRaw&r=0","description":"Cuando un agente secreto de Kingsman muere, su puesto es ocupado por otra persona. El resto de miembros debe proponer a un candidato, entre los cuales resultará elegido uno de ellos. En esta ocasión, el agente Galahad (Colin Firth) propone al hijo de un antiguo compañero: Eggsy (Taron Egerton). Mientras, el millonario Valentine (Samuel L. Jackson) tiene en mente un plan que pondría en riesgo a la mayor parte del planeta y los Kingsman deberán averiguar qué es y cómo evitarlo.","Ubication":"POPCINEMA","Estado":false,"Fec_Registro":"2025-08-29T21:12:22.900Z"},{"imdbID":"54","Title":"50 SOMBRAS DE GREY","Year":"2015","Type":"MAYORES 18","Poster":"https://es.web.img3.acsta.net/pictures/14/11/14/11/16/546987.jpg","description":"PASION INTENSA GG","Ubication":"GUASTATOYA","Estado":true,"Fec_Registro":"2025-08-30T09:52:51.980Z"},{"imdbID":"5555555555","Title":"El Conjuro 4","Year":"2025","Type":"Terror","Poster":"https://static.cinepolis.com/img/peliculas/50733/1/1/50733.jpg","description":"El Conjuro: Último Ritos ofrece otro emocionante capítulo del icónico universo cinematográfico de El Conjuro, basado en hechos reales. Vera Farmiga y Patrick Wilson se reúnen para un último caso como los célebres investigadores paranormales de la vida real, Ed y Lorraine Warren, en una adición poderosa y escalofriante a la franquicia que rompe récords en taquilla global.","Ubication":"POPCINEMA","Estado":false,"Fec_Registro":"2025-08-29T09:33:27.783Z"},{"imdbID":"555562244","Title":"Superman","Year":"2025","Type":"Acción/Suspenso","Poster":"https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQFgxfqC60z1VjcC151bjgVNl9RhH9Tg6N8jDMkqQN0zsMCwLbV","description":"Un superhéroe, se reconcilia con su herencia y su educación humana. Es la encarnación de la verdad, la justicia y un mañana mejor en un mundo que ve la bombad como algo anticuado.","Ubication":"CHIMALTENANGO","Estado":true,"Fec_Registro":"2025-08-30T10:59:55.683Z"},{"imdbID":"60","Title":"Kingsman","Year":"2014","Type":"Acción","Poster":"https://th.bing.com/th/id/R.65787ae015b3f841c132ebce37f68c7c?rik=3OLjiaJ2GIinQw&pid=ImgRaw&r=0","description":"Cuando un agente secreto de Kingsman muere, su puesto es ocupado por otra persona. El resto de miembros debe proponer a un candidato, entre los cuales resultará elegido uno de ellos. En esta ocasión, el agente Galahad (Colin Firth) propone al hijo de un antiguo compañero: Eggsy (Taron Egerton). Mientras, el millonario Valentine (Samuel L. Jackson) tiene en mente un plan que pondría en riesgo a la mayor parte del planeta y los Kingsman deberán averiguar qué es y cómo evitarlo.","Ubication":"POPCINEMA","Estado":false,"Fec_Registro":"2025-08-29T21:13:42.150Z"},{"imdbID":"72344","Title":"Shrek","Year":"2004","Type":"Infantil/Comedia","Poster":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQkYPkJwr8Ce5OCE_lAEqsdRwk8I4xF_phEA&s","description":"Woody, el juguete favorito de Andy, se siente amenazado por la inesperada llegada de Buzz Lightyear, el guardián del espacio.","Ubication":"POPCINEMA","Estado":true,"Fec_Registro":"2025-08-30T00:18:31.517Z"},{"imdbID":"76542","Title":"Toy Story","Year":"1995","Type":"Infantil/Comedia","Poster":"https://media.tenor.com/XcBhzswyUV0AAAAM/e.gif","description":"Woody, el juguete favorito de Andy, se siente amenazado por la inesperada llegada de Buzz Lightyear, el guardián del espacio....","Ubication":"POPCINEMA","Estado":false,"Fec_Registro":"2025-08-30T00:13:47.053Z"},{"imdbID":"76543","Title":" Megamente","Year":"2010","Type":"Infantil/Comedia","Poster":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAh-kcOK1B-LDz8SCZaeX9Klrho15sgdiu0w&s","description":"El super villano Megamente finalmente derrota a su némesis. Pero sin un héroe, pierde todo su propósito y debe dar un nuevo sentido a su vida.","Ubication":"POPCINEMA","Estado":true,"Fec_Registro":"2025-08-30T00:11:30.720Z"},{"imdbID":"80000","Title":"Titanes del Atlantico ","Year":"2014","Type":"Ciencia Ficcion","Poster":"https://imagenes.20minutos.es/files/image_640_auto/uploads/imagenes/2018/03/26/3135555.jpg","description":"La humanidad se transforma en robots gigantes para defender la costa este de los monstruos que surgen del fondo del mar.","Ubication":"POPCINEMA","Estado":true,"Fec_Registro":"2025-08-28T11:09:12.260Z"},{"imdbID":"80005","Title":"Iron Man: el hombre de hierro","Year":"2008","Type":"Acción","Poster":"https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT95Db6V4jzEkaZjnWEV5n0qHu1a2InkUgafj3lWQDRxQIxYvL3","description":"Tras haber estado cautivo en la celda afgana, el billonario ingeniero Tony Stark inventa un traje armado para luchar contra el mal.","Ubication":"chimaltenango","Estado":true,"Fec_Registro":"2025-08-30T10:28:34.590Z"},{"imdbID":"800096","Title":"YOUR NAME","Year":"2017","Type":"DRAMA","Poster":"https://meowmeowguatemala.com/wp-content/uploads/2023/03/Your-name-vol.01.jpg","description":"Your Name.\" (Kimi no Na wa.) es una película de animación japonesa que narra la historia de Taki y Mitsuha, dos jóvenes que intercambian cuerpos inexplicablemente, uno en la ciudad y otro en el campo. La trama se desarrolla en torno a la búsqueda de una conexión a pesar de las barreras de tiempo y espacio, involucrando el destino, el amor y la memoria, todo ello aderezado con un desastre inminente que amenaza la vida de Mitsuha. ","Ubication":"SANTA CLARA","Estado":false,"Fec_Registro":"2025-08-28T23:45:32.860Z"},{"imdbID":"80012","Title":"El Conjuro 4","Year":"2025","Type":"Terror","Poster":"https://punto.mx/wp-content/uploads/2025/05/El-conjuro-4-3.jpg","description":"Cuando los investigadores paranormales Ed y Lorraine Warren se ven envueltos en otro aterrador caso relacionado con misteriosas criaturas, se ven obligados a resolverlo todo por última vez.","Ubication":"Cinépolis Cayalá","Estado font-style:italic":null,"Fec_Registro":"2025-08-29T19:56:12.853Z"},{"imdbID":"AL032","Title":"RAPIDOS Y CURIOSOS","Year":"2022","Type":"Aventura","Poster":"https://static.boredpanda.com/blog/wp-content/uploads/2020/02/super-bowl-ad-jason-momoa-rocket-mortgage-1-8-5e37c7d979e87__700.jpg","description":"Entre mas rapidos, mas curiosos los pibes y con JASON MOMOA","Ubication":"PORTALES","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2023-08-11T00:45:18.057Z"},{"imdbID":"ALL008","Title":"Expediente Warren: El último rito","Year":"2025","Type":"HORROR","Poster":"https://static.cinepolis.com/img/peliculas/50733/1/1/50733.jpg","description":"El Conjuro: Último Ritos ofrece otro emocionante capítulo del icónico universo cinematográfico de El Conjuro, basado en hechos reales. Vera Farmiga y Patrick Wilson se reúnen para un último caso como los célebres investigadores paranormales de la vida real, Ed y Lorraine Warren, en una adición poderosa y escalofriante a la franquicia que rompe récords en taquilla global.","Ubication":"OKLAN","Estado":true,"Fec_Registro":"2025-09-09T17:07:20.453Z"},{"imdbID":"DV2003","Title":"Jurassic World Rebirth","Year":"2025","Type":"Acción","Poster":"https://dx35vtwkllhj9.cloudfront.net/universalstudios/jurassic-world-rebirth/images/regions/us/updates1/onesheet.jpg","description":"Es una película que, cinco años después de Dominion, sigue a Zora Bennett (Scarlett Johansson), una exmilitar, en una misión secreta a la isla Ile Saint-Hubert para extraer ADN de tres colosales criaturas prehistóricas, buscando una cura para enfermedades cardíacas. En la isla, que alberga dinosaurios modificados y una instalación abandonada de InGen, el equipo de Zora se cruza con una familia y debe enfrentarse a un descubrimiento siniestro.","Ubication":"Oakland mall","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-29T15:13:56.387Z"},{"imdbID":"FC508","Title":"Destino Final: Lazos de sangre","Year":"2025","Type":"Terror","Poster":"https://m.media-amazon.com/images/M/MV5BMTlmNDRiZjgtNmYxNi00NTc3LWFlNzEtNzE0ZGQ1ODdlMDQ5XkEyXkFqcGc@._V1_.jpg","description":"Destino final es una franquicia de terror estadounidense que incluye seis películas, diez novelas y dos cómics. Se basa en un guion no producido de Jeffrey Reddick, escrito originalmente para la serie de televisión The X-Files, y fue distribuida por New Line Cinema. ","Ubication":"Aokland Mall","Estado":true,"Fec_Registro":"2025-09-06T16:04:40.763Z"},{"imdbID":"FP903","Title":"Sólo los valientes","Year":"2017","Type":"Acción/Suspenso","Poster":"https://m.media-amazon.com/images/M/MV5BMTkyNDk0NzEwOV5BMl5BanBnXkFtZTcwODAwMjc3Mg@@._V1_FMjpg_UX1000_.jpg","description":"Basada en la conmovedora historia de los bomberos locales a quienes el heroísmo los conduce a la hermandad y al sacrificio.","Ubication":"pradera","Estado":true,"Fec_Registro":"2025-08-30T07:13:35.870Z"},{"imdbID":"IMDB1756402566519","Title":"GODZILLA VS KONG","Year":"2023","Type":"Ciencia Ficción","Poster":"https://play-lh.googleusercontent.com/W6HjfNo9I4UF4hTK2AE5ALRAUnR4mSOMsZAKb6WDiavnlSLHi6pDqmvL1hcKnPg9KamImKPIpb4DFq9jYA=w240-h480-rw","description":"UNA RIVALIDAD ENTRE DOS GRANDES TITANES ","Ubication":"GUASTATOYA","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-28T11:38:15.523Z"},{"imdbID":"IMDB1756496804097","Title":"Godzilla Minus One","Year":"2023","Type":"Accion","Poster":"https://m.media-amazon.com/images/M/MV5BMjc5MjllMGUtMDIwMS00ZDVkLWEzODQtM2NlMTMwMTZhNThmXkEyXkFqcGc@._V1_.jpg","description":"Un monstruo gigante emerge de las profundidades del océano y se dispone a atacar Japón justo cuando la nación trata de recuperarse tras la destrucción ocasionada por la Segunda Guerra Mundial.","Ubication":"OKLAN","Estado font-style:italic":null,"Fec_Registro":"2025-08-29T13:47:18.230Z"},{"imdbID":"IMDB1756497810276","Title":"Godzilla Minus One","Year":"2023","Type":"Accion","Poster":"https://m.media-amazon.com/images/M/MV5BMjc5MjllMGUtMDIwMS00ZDVkLWEzODQtM2NlMTMwMTZhNThmXkEyXkFqcGc@._V1_.jpg","description":"Un monstruo gigante emerge de las profundidades del océano y se dispone a atacar Japón justo cuando la nación trata de recuperarse tras la destrucción ocasionada por la Segunda Guerra Mundial.","Ubication":"OKLAN","Estado font-style:italic":null,"Fec_Registro":"2025-08-29T14:04:52.323Z"},{"imdbID":"IMDB1756497822290","Title":"Labubu","Year":"2025","Type":"Accion","Poster":"https://i.redd.it/w2acvughu3db1.jpg","description":"This accion movie","Ubication":"Guastatoya","Estado font-style:italic":false,"Estado":false,"Fec_Registro":"2025-08-29T14:04:52.760Z"},{"imdbID":"IMDB1756498357755","Title":"Godzilla Minus One","Year":"2023","Type":"Accion","Poster":"https://m.media-amazon.com/images/M/MV5BMjc5MjllMGUtMDIwMS00ZDVkLWEzODQtM2NlMTMwMTZhNThmXkEyXkFqcGc@._V1_.jpg","description":"Un monstruo gigante emerge de las profundidades del océano y se dispone a atacar Japón justo cuando la nación trata de recuperarse tras la destrucción ocasionada por la Segunda Guerra Mundial.","Ubication":"OKLAN","Estado font-style:italic":null,"Fec_Registro":"2025-08-29T14:13:06.950Z"},{"imdbID":"IMDB1756511168687","Title":"Shin Ultraman","Year":"2020","Type":"Accion","Poster":"https://resizing.flixster.com/SCDmSMx-ibdLJFw1gP1OCsixGec=/fit-in/705x460/v2/https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p20623387_v_v13_ac.jpg","description":"Tras la muerte accidental de un humano durante una batalla, Ultraman adopta la apariencia del hombre y su lugar en el Protocolo de Supresión de Especies Clase S para proteger a la Tierra de nuevas amenazas.","Ubication":"OKLAN","Estado font-style:italic":null,"Fec_Registro":"2025-08-29T17:46:49.607Z"},{"imdbID":"IMDB1756511388897","Title":"Shin Ultraman","Year":"2021","Type":"Accion","Poster":"https://resizing.flixster.com/SCDmSMx-ibdLJFw1gP1OCsixGec=/fit-in/705x460/v2/https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p20623387_v_v13_ac.jpg","description":"","Ubication":"OKLAN","Estado font-style:italic":null,"Fec_Registro":"2025-08-29T17:50:23.870Z"},{"imdbID":"IMDB1756512022633","Title":"Shin Ultraman","Year":"2021","Type":"Accion","Poster":"https://resizing.flixster.com/SCDmSMx-ibdLJFw1gP1OCsixGec=/fit-in/705x460/v2/https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p20623387_v_v13_ac.jpg","description":"Tras la muerte accidental de un humano durante una batalla, Ultraman adopta la apariencia del hombre y su lugar en el Protocolo de Supresión de Especies Clase S para proteger a la Tierra de nuevas amenazas.","Ubication":"OKLAN","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-29T18:00:50.777Z"},{"imdbID":"IMDB1756512542553","Title":"Godzilla Minus One","Year":"2023","Type":"Accion","Poster":"https://m.media-amazon.com/images/M/MV5BMjc5MjllMGUtMDIwMS00ZDVkLWEzODQtM2NlMTMwMTZhNThmXkEyXkFqcGc@._V1_.jpg","description":"Un monstruo gigante emerge de las profundidades del océano y se dispone a atacar Japón justo cuando la nación trata de recuperarse tras la destrucción ocasionada por la Segunda Guerra Mundial.","Ubication":"lalapaluza","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-29T18:09:31.607Z"},{"imdbID":"IMDB1756526251985","Title":"Pacific Rim","Year":"2019","Type":"Accion","Poster":"https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p9360990_p_v12_at.jpg","description":"Hace mucho tiempo, legiones de criaturas monstruosas llamados Kaiju surgen del mar, llevando consigo una guerra. Para pelear a los Kaiju, la humanidad desarrolla robots gigantes llamados Jaegers, diseñados para ser piloteados por dos humanos. Sin embargo, ni los Jaegers son suficientes para vencer a los Kaiju, y la humanidad está al borde de la derrota. La última esperanza de la humanidad descansa en un expiloto fracasado, un aprendiz y un viejo y obsoleto Jaeger.","Ubication":"OKLAN","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-29T21:59:05.320Z"},{"imdbID":"LB740","Title":"Los Simpson: La película","Year":"2007","Type":"Comedia/Aventura","Poster":"https://images.justwatch.com/poster/307275623/s718/los-simpson-la-pelicula.jpg","description":"La combinación de Homero, su nuevo puerco mascota y un silo lleno de excremento podrían provocar una catástrofe que no solo amenace a Springfield, sino a todo el mundo.","Ubication":"PRADERA CHIMALTENANGO","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-30T21:28:44.047Z"},{"imdbID":"mjpa","Title":"son como niños","Year":"2001","Type":"comedia","Poster":"https://image.tmdb.org/t/p/original/poUK5Gg7IkPokaBTjadzjPfJgKw.jpg","description":"es una comedia basada en un grupo de amigos","Ubication":"miraflores","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-29T20:09:21.130Z"},{"imdbID":"NU265","Title":"La Primera Vez Como Si Fuera","Year":"2004","Type":"Comedia/Romance","Poster":"https://m.media-amazon.com/images/M/MV5BOWE0NjgxYjQtYTg5ZC00OWE2LWFmMjItZDdhODcwMmE3MGRkXkEyXkFqcGc@._V1_.jpg","description":"Henry, biólogo marino, no tiene la mínima intención de comprometerse con nadie, hasta que conoce a Lucy, la chica de sus sueños. Sin embargo, hay un pequeño problema, la joven se levanta cada mañana sin recordar absolutamente nada del día anterior.","Ubication":"ZONA PRADERA","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-29T20:47:09.907Z"},{"imdbID":"OR419","Title":"Herbie a toda marcha","Year":"2005","Type":"Infantil/Comedia","Poster":"https://image.tmdb.org/t/p/original/9h50ucJBO6hvtgWyyMxNmgOjsC1.jpg","description":"El famoso Volkswagen, que tiene mente y sentimientos propios, ayuda a la alegre hija de un campeón de Nascar a triunfar en el automovilismo.","Ubication":"PRADERA CHIMALTENANGO","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-29T21:14:03.557Z"},{"imdbID":"PR500","Title":"ALARIDO","Year":"2022","Type":"Drama","Poster":"https://static.cinepolis.com/img/peliculas/39933/1/1/39933.jpg","description":"Una joven madre queda atrincherada dentro de la despensa de su casa en medio de la nada, dejando a sus dos pequeños bebés solos y expuestos a un escalofriante peligro. Deberá utilizar todo su ingenio, para protegerlos desde adentro mientras encuentra una forma de escapar.","Ubication":"OKLAN","Estado font-style:italic":false,"Estado":false,"Fec_Registro":"2023-08-11T16:07:21.640Z"},{"imdbID":"PR902","Title":"El Conjuro 4","Year":"2025","Type":"Terror","Poster":"https://static.cinepolis.com/img/peliculas/50733/1/1/50733.jpg","description":"El Conjuro: Último Ritos ofrece otro emocionante capítulo del icónico universo cinematográfico de El Conjuro, basado en hechos reales. Vera Farmiga y Patrick Wilson se reúnen para un último caso como los célebres investigadores paranormales de la vida real, Ed y Lorraine Warren, en una adición poderosa y escalofriante a la franquicia que rompe récords en taquilla global.","Ubication":"POPCINEMA","Estado font-style:italic":false,"Estado":false,"Fec_Registro":"2025-08-29T09:41:36.993Z"},{"imdbID":"PR9022","Title":"El Conjuro 4","Year":"2025","Type":"Terror","Poster":"https://static.cinepolis.com/img/peliculas/50733/1/1/50733.jpg","description":"El Conjuro: Último Ritos ofrece otro emocionante capítulo del icónico universo cinematográfico de El Conjuro, basado en hechos reales. Vera Farmiga y Patrick Wilson se reúnen para un último caso como los célebres investigadores paranormales de la vida real, Ed y Lorraine Warren, en una adición poderosa y escalofriante a la franquicia que rompe récords en taquilla global.","Ubication":"POPCINEMA","Estado font-style:italic":false,"Estado":false,"Fec_Registro":"2025-08-29T09:50:31.063Z"},{"imdbID":"PR90222","Title":"Superman 2","Year":"2025","Type":"Accion","Poster":"https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQFgxfqC60z1VjcC151bjgVNl9RhH9Tg6N8jDMkqQN0zsMCwLbV","description":"Superman 2","Ubication":"Guastatoya","Estado font-style:italic":false,"Estado":false,"Fec_Registro":"2025-08-30T10:57:27.677Z"},{"imdbID":"ttj37dbermg","Title":"El Conjuro 4: Últimos Ritos","Year":"2025","Type":"Terror","Poster":"https://static.cinepolis.com/img/peliculas/50733/1/1/50733.jpg","description":"El Conjuro: Último Ritos ofrece otro emocionante capítulo del icónico universo cinematográfico de El Conjuro, basado en hechos reales. Vera Farmiga y Patrick Wilson se reúnen para un último caso como los célebres investigadores paranormales de la vida real, Ed y Lorraine Warren, en una adición poderosa y escalofriante a la franquicia que rompe récords en taquilla global.","Ubication":"OKLAN","Estado font-style:italic":false,"Estado":false,"Fec_Registro":"2025-08-29T09:10:19.160Z"},{"imdbID":"XI460","Title":"Demon Slayer: MUGEN TRAIN","Year":"2020","Type":"Drama","Poster":"https://m.media-amazon.com/images/M/MV5BOWRhMzU3YWEtYTlkMC00ZmUwLTk4ZmMtMDE2YTFlNDFiNjhmXkEyXkFqcGc@._V1_.jpg","description":"Hola tanjuro ??","Ubication":"Oklan","Estado font-style:italic":true,"Estado":true,"Fec_Registro":"2025-08-30T21:52:51.047Z"}];
+
+        const API_URL = "http://52.171.58.51:8080/api/cartelera";
+        let fallbackTimer;
+        let moviesData = [];
+
+        // App Initializer
+        async function fetchBillboard() {
+            const grid = document.getElementById('movies-grid');
+            const loader = document.getElementById('movies-loader');
+            const dot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            const badge = document.getElementById('api-status-badge');
+
+            grid.innerHTML = '';
+            loader.classList.remove('hidden');
+
+            // Set a fallback timeout trigger of 2.5 seconds to switch smoothly to local array if API endpoint times out
+            fallbackTimer = setTimeout(() => {
+                console.warn("La API tardó demasiado. Cargando datos locales de respaldo...");
+                loadMovies(localBackupData);
+                dot.className = "w-2 h-2 rounded-full bg-blue-500 animate-pulse";
+                statusText.innerText = "Datos Locales Cargados";
+                badge.className = "flex items-center space-x-2 bg-blue-950/40 px-3.5 py-1.5 rounded-full border border-blue-900/50 text-xs text-blue-400";
+            }, 2500);
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error("Error en la respuesta del servidor");
+                const liveData = await response.json();
+                
+                // Clear backup timer if endpoint answers instantly
+                clearTimeout(fallbackTimer);
+                
+                loadMovies(liveData);
+                dot.className = "w-2 h-2 rounded-full bg-green-500 animate-pulse";
+                statusText.innerText = "API Conectada";
+                badge.className = "flex items-center space-x-2 bg-green-950/40 px-3.5 py-1.5 rounded-full border border-green-900/50 text-xs text-green-400";
+            } catch (error) {
+                console.error("No se pudo conectar a la API en vivo:", error.message);
+                // The timer code handles fallback automatically if it responds slow, 
+                // but if it errors out immediately, trigger fallback here manually.
+                if (moviesData.length === 0) {
+                    clearTimeout(fallbackTimer);
+                    loadMovies(localBackupData);
+                    dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+                    statusText.innerText = "Modo Offline (Respaldo)";
+                    badge.className = "flex items-center space-x-2 bg-amber-950/40 px-3.5 py-1.5 rounded-full border border-amber-900/50 text-xs text-amber-400";
+                }
+            }
+        }
+
+        function loadMovies(data) {
+            // Standardize and sanitize the dataset objects
+            moviesData = data.map(item => ({
+                id: item.imdbID || Math.random().toString(),
+                title: (item.Title || 'Película sin título').trim(),
+                year: item.Year || 'N/A',
+                genre: (item.Type || 'Otros').trim(),
+                poster: (item.Poster && item.Poster !== "https://play-lh.googleusercontent.com/W6HjfNo9I4UF4hTK2AE5ALRAUnR4mSOMsZAKb6WDiavnlSLHi6pDqmvL1hcKnPg9KamImKPIpb4DFq9jYA=w240-h480-rw") ? item.Poster : 'https://images.unsplash.com/photo-1594909122845-11baa439b7bf?auto=format&fit=crop&w=600&q=80',
+                description: item.description || 'No hay sinopsis disponible para esta película en la cartelera en este momento.',
+                location: (item.Ubication || 'Sala General').trim(),
+                status: item.Estado === true, // handle precise boolean state
+                date: item.Fec_Registro ? new Date(item.Fec_Registro).toLocaleDateString('es-ES', {day: 'numeric', month: 'short', year: 'numeric'}) : 'Reciente'
+            }));
+
+            // Populate filtering dropdown values cleanly
+            populateDropdowns();
+            
+            // Calculate Dashboard Analytics Metrics
+            updateDashboardStats();
+
+            // Render UI
+            applyFilters();
+        }
+
+        function populateDropdowns() {
+            const genreSelect = document.getElementById('filter-genre');
+            const locSelect = document.getElementById('filter-location');
+
+            // Extract unique genres normalized
+            const genres = [...new Set(moviesData.map(m => m.genre))].sort();
+            genres.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g;
+                opt.innerText = g;
+                genreSelect.appendChild(opt);
+            });
+
+            // Extract unique locations normalized
+            const locations = [...new Set(moviesData.map(m => m.location))].sort();
+            locations.forEach(l => {
+                const opt = document.createElement('option');
+                opt.value = l;
+                opt.innerText = l;
+                locSelect.appendChild(opt);
+            });
+        }
+
+        function updateDashboardStats() {
+            document.getElementById('stat-total').innerText = moviesData.length;
+            document.getElementById('stat-active').innerText = moviesData.filter(m => m.status).length;
+        }
+
+        function applyFilters() {
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const genreFilter = document.getElementById('filter-genre').value;
+            const locationFilter = document.getElementById('filter-location').value;
+            const statusFilter = document.getElementById('filter-status').value;
+
+            const filtered = moviesData.filter(movie => {
+                const matchSearch = movie.title.toLowerCase().includes(searchQuery) || movie.description.toLowerCase().includes(searchQuery);
+                const matchGenre = genreFilter === 'all' || movie.genre === genreFilter;
+                const matchLocation = locationFilter === 'all' || movie.location === locationFilter;
+                
+                let matchStatus = true;
+                if (statusFilter !== 'all') {
+                    const targetStatus = statusFilter === 'true';
+                    matchStatus = movie.status === targetStatus;
+                }
+
+                return matchSearch && matchGenre && matchLocation && matchStatus;
+            });
+
+            renderGrid(filtered);
+        }
+
+        function renderGrid(movies) {
+            const grid = document.getElementById('movies-grid');
+            const loader = document.getElementById('movies-loader');
+            const noResults = document.getElementById('no-results');
+
+            loader.classList.add('hidden');
+            grid.innerHTML = '';
+
+            if (movies.length === 0) {
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            movies.forEach(movie => {
+                const card = document.createElement('div');
+                card.className = "movie-card rounded-2xl overflow-hidden flex flex-col cursor-pointer group";
+                card.setAttribute('onclick', `openModal('${movie.id}')`);
+
+                // Create Status Ribbon Element
+                const statusBadge = movie.status 
+                    ? `<span class="bg-green-500/10 text-green-400 border border-green-500/20 text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-md flex items-center gap-1 badge-active"><span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>Disponible</span>`
+                    : `<span class="bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-md flex items-center gap-1 badge-inactive"><span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>Próximamente</span>`;
+
+                card.innerHTML = `
+                    <!-- Poster Wrapper -->
+                    <div class="relative aspect-[2/3] overflow-hidden bg-gray-950">
+                        <img src="${movie.poster}" alt="${movie.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                        <!-- Gradient Overlay over poster -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-gray-950 via-transparent to-transparent opacity-40"></div>
+                        <!-- Top Floating Badges Inside Card -->
+                        <div class="absolute top-3 left-3 right-3 flex justify-between items-start gap-2">
+                            <span class="bg-black/60 backdrop-blur-md text-gray-300 text-[10px] font-bold px-2 py-1 rounded-md border border-gray-800/40">${movie.genre}</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    <!-- Card Body -->
+                    <div class="p-4 flex flex-col flex-grow justify-between bg-gradient-to-b from-transparent to-gray-950/40">
+                        <div class="space-y-1">
+                            <h3 class="font-bold text-base text-gray-100 group-hover:text-red-400 transition-colors line-clamp-1">${movie.title}</h3>
+                            <p class="text-xs text-gray-400 flex items-center gap-1">
+                                <i class="fa-solid fa-location-dot text-gray-600 text-[10px]"></i> ${movie.location}
+                            </p>
+                        </div>
+                        <div class="flex items-center justify-between pt-3 mt-3 border-t border-gray-800/60 text-[11px] text-gray-500">
+                            <span class="font-medium"><i class="fa-regular fa-calendar"></i> ${movie.year}</span>
+                            <span class="text-red-500 font-semibold group-hover:underline flex items-center gap-0.5">Ver detalles <i class="fa-solid fa-chevron-right text-[9px]"></i></span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-genre').value = 'all';
+            document.getElementById('filter-location').value = 'all';
+            document.getElementById('filter-status').value = 'all';
+            applyFilters();
+        }
+
+        // Modal Action Handlers
+        function openModal(id) {
+            const movie = moviesData.find(m => m.id === id);
+            if (!movie) return;
+
+            document.getElementById('modal-poster').src = movie.poster;
+            document.getElementById('modal-poster').alt = movie.title;
+            document.getElementById('modal-title').innerText = movie.title;
+            document.getElementById('modal-year').innerText = movie.year;
+            document.getElementById('modal-location').innerText = movie.location;
+            document.getElementById('modal-description').innerText = movie.description;
+            document.getElementById('modal-date').innerText = movie.date;
+
+            // Generate category badge
+            const tagContainer = document.getElementById('modal-tags');
+            tagContainer.innerHTML = `<span class="bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-bold px-3 py-1 rounded-lg">${movie.genre}</span>`;
+
+            // Dynamic Modal Status Badge placement
+            const statusOverlay = document.getElementById('modal-status-badge');
+            statusOverlay.innerHTML = movie.status
+                ? `<span class="bg-green-500 text-white font-extrabold text-[11px] tracking-wide uppercase px-3 py-1 rounded-xl shadow-lg shadow-green-500/20">Disponible</span>`
+                : `<span class="bg-red-600 text-white font-extrabold text-[11px] tracking-wide uppercase px-3 py-1 rounded-xl shadow-lg shadow-red-600/20">Próximamente</span>`;
+
+            const modal = document.getElementById('movie-modal');
+            modal.classList.remove('hidden');
+            // Trigger browser paint to render transitions smoothly
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.querySelector('.scale-95').classList.remove('scale-95');
+            }, 10);
+            document.body.style.overflow = 'hidden'; // block page body scroll behind modal
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('movie-modal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('.transform').classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        // Simulate Ticket Purchases
+        function simulateBooking() {
+            alert("¡Redireccionando al sistema de reserva y selección de asientos para esta sala!");
+        }
+
+        // Close modal automatically on pressing Escape key
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // Bootstrap on screen loading
+        window.onload = fetchBillboard;
+    </script>
+</body>
+</html>
